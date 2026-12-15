@@ -2,6 +2,7 @@
 #include "calc.h"
 #include "scratchpad.h"
 #include "term_pipe.h"
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,6 +29,24 @@ static void print_notes(const Scratchpad *sp) {
     for (size_t i = 0; i < sp->count; ++i) {
         printf("[%zu] %s\n", i, sp->notes[i]);
     }
+}
+
+
+static int parse_single_double(const char *arg, double *out) {
+    if (!arg || !out) return -1;
+    while (*arg == ' ' || *arg == '\t') arg++;
+    if (*arg == '\0') return -1;
+
+    char *end = NULL;
+    errno = 0;
+    double val = strtod(arg, &end);
+    if (errno != 0 || end == arg) return -1;
+
+    while (*end == ' ' || *end == '\t') end++;
+    if (*end != '\0') return -1;
+
+    *out = val;
+    return 0;
 }
 
 int main(void) {
@@ -63,6 +82,34 @@ int main(void) {
         } else if (strncmp(line, "grep ", 5) == 0) {
             if (br_grep(&br, line + 5, 0) < 0) {
                 fprintf(stderr, "grep: no page loaded or invalid pattern\n");
+            }
+        } else if (strncmp(line, "calc-add ", 9) == 0) {
+            double delta = 0.0;
+            if (parse_single_double(line + 9, &delta) != 0 || calc_add(&calc, delta) != 0) {
+                fprintf(stderr, "calc-add: failed\n");
+            } else {
+                printf("calc: %s\n", calc.raw);
+            }
+        } else if (strncmp(line, "calc-sub ", 9) == 0) {
+            double delta = 0.0;
+            if (parse_single_double(line + 9, &delta) != 0 || calc_sub(&calc, delta) != 0) {
+                fprintf(stderr, "calc-sub: failed\n");
+            } else {
+                printf("calc: %s\n", calc.raw);
+            }
+        } else if (strncmp(line, "calc-mul ", 9) == 0) {
+            double factor = 0.0;
+            if (parse_single_double(line + 9, &factor) != 0 || calc_mul(&calc, factor) != 0) {
+                fprintf(stderr, "calc-mul: failed\n");
+            } else {
+                printf("calc: %s\n", calc.raw);
+            }
+        } else if (strncmp(line, "calc-div ", 9) == 0) {
+            double divisor = 0.0;
+            if (parse_single_double(line + 9, &divisor) != 0 || calc_div(&calc, divisor) != 0) {
+                fprintf(stderr, "calc-div: failed\n");
+            } else {
+                printf("calc: %s\n", calc.raw);
             }
         } else if (strcmp(line, "calc-clear") == 0) {
             calc_clear(&calc);
