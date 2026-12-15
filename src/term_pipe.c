@@ -1,23 +1,41 @@
 #include "term_pipe.h"
 #include <stdio.h>
 #include <string.h>
+#include <sys/wait.h>
 
 int pipe_exec(const char *cmd, PipeResult *res) {
-    if (!cmd || cmd[0] == '\0' || !res) return -1;
+    if (!cmd || !res) return -1;
 
-    memset(res, 0, sizeof(*res));
+    pipe_clear(res);
+
     FILE *fp = popen(cmd, "r");
     if (!fp) return -1;
 
     size_t total = 0;
     while (total < CAB_PIPE_OUT_MAX - 1) {
         size_t n = fread(res->output + total, 1, (CAB_PIPE_OUT_MAX - 1) - total, fp);
-        total += n;
         if (n == 0) break;
+        total += n;
     }
+
+    if (!feof(fp) && !ferror(fp)) {
+        char drain[64];
+        while (fread(drain, 1, sizeof(drain), fp) > 0) {
+        }
+    }
+
     res->output[total] = '\0';
     res->len = total;
-    res->exit_status = pclose(fp);
+
+    int status = pclose(fp);
+    if (status == -1) {
+        res->exit_status = -1;
+    } else if (WIFEXITED(status)) {
+        res->exit_status = WEXITSTATUS(status);
+    } else {
+        res->exit_status = status;
+    }
+
     return 0;
 }
 

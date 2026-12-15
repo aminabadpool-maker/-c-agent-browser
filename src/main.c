@@ -15,6 +15,15 @@ static void trim_newline(char *s) {
     }
 }
 
+static void drain_line_remainder(void) {
+    int ch;
+    while ((ch = getchar()) != EOF) {
+        if (ch == '\n') {
+            break;
+        }
+    }
+}
+
 static void print_notes(const Scratchpad *sp) {
     for (size_t i = 0; i < sp->count; ++i) {
         printf("[%zu] %s\n", i, sp->notes[i]);
@@ -34,6 +43,12 @@ int main(void) {
 
     char line[CAB_LINE_MAX];
     while (fgets(line, sizeof(line), stdin) != NULL) {
+        if (strchr(line, '\n') == NULL && !feof(stdin)) {
+            drain_line_remainder();
+            fprintf(stderr, "input: line too long\n");
+            continue;
+        }
+
         trim_newline(line);
         if (line[0] == '\0') continue;
 
@@ -49,7 +64,17 @@ int main(void) {
             if (br_grep(&br, line + 5, 0) < 0) {
                 fprintf(stderr, "grep: no page loaded or invalid pattern\n");
             }
+        } else if (strcmp(line, "calc-clear") == 0) {
+            calc_clear(&calc);
+            printf("calc: cleared\n");
+        } else if (strncmp(line, "calc ", 5) == 0) {
+            if (calc_set_raw(&calc, line + 5) == 0) {
+                printf("calc: %s\n", calc.raw);
+            } else {
+                fprintf(stderr, "calc: invalid input\n");
+            }
         } else if (strncmp(line, "pipe ", 5) == 0) {
+            pipe_clear(&pres);
             if (pipe_exec(line + 5, &pres) == 0) {
                 printf("%s", pres.output);
                 if (pres.len > 0 && pres.output[pres.len - 1] != '\n') {
@@ -58,32 +83,23 @@ int main(void) {
             } else {
                 fprintf(stderr, "pipe: failed\n");
             }
-        } else if (strncmp(line, "calc ", 5) == 0) {
-            if (calc_set_raw(&calc, line + 5) == 0) {
-                printf("calc: %s\n", calc.raw);
-            } else {
-                fprintf(stderr, "calc: invalid input\n");
-            }
-        } else if (strcmp(line, "calc?") == 0) {
-            printf("calc: %s\n", calc.raw);
-        } else if (strcmp(line, "calc-clear") == 0) {
-            calc_clear(&calc);
-            puts("calc: cleared");
         } else if (strncmp(line, "note ", 5) == 0) {
             if (sp_add(&sp, line + 5) == 0) {
-                printf("note[%zu]: %s\n", sp.count - 1, sp.notes[sp.count - 1]);
+                size_t idx = sp.count - 1;
+                printf("note[%zu]: %s\n", idx, sp.notes[idx]);
             } else {
                 fprintf(stderr, "note: failed to add\n");
             }
         } else if (strcmp(line, "notes") == 0) {
             print_notes(&sp);
         } else if (strncmp(line, "note-del ", 9) == 0) {
-            char *endp = NULL;
-            unsigned long idx = strtoul(line + 9, &endp, 10);
-            if (endp != line + 9 && *endp == '\0' && sp_delete_at(&sp, (size_t)idx) == 0) {
-                printf("note: deleted index %lu\n", idx);
-            } else {
+            char *endptr = NULL;
+            long idx = strtol(line + 9, &endptr, 10);
+            if (endptr == line + 9 || *endptr != '\0' || idx < 0 ||
+                sp_delete_at(&sp, (size_t)idx) != 0) {
                 fprintf(stderr, "note-del: invalid index\n");
+            } else {
+                printf("note-del: ok\n");
             }
         } else if (strncmp(line, "note-save ", 10) == 0) {
             if (sp_save_to_file(&sp, line + 10) == 0) {
