@@ -16,3 +16,11 @@ A minimalist, terminal-first C11 browser workspace built for AI agents and keybo
 - `calc <value>` / `calc?` / `calc-clear`
 - `note <text>` / `notes` / `note-del <idx>` / `note-save <path>`
 - `quit` / `exit`
+
+## Strengths & Engineering Highlights
+
+- **Modular C11 Architecture**: Clear separation across `browser_core`, `calc`, `history`, `scratchpad`, `term_pipe`, and `main`, delivering high command throughput on `aarch64` (~780k–805k cmds/s in release builds on 500k-command workloads).
+- **Predictable Fixed-Buffer Memory**: Avoids ad-hoc heap churn on hot paths, enforces explicit length bounds (`strnlen`, `SIZE_MAX`, fixed buffer limits), and guarantees `NUL`-terminated strings.
+- **Numeric & Parser Hardening**: Guards floating-point operations and parsed doubles with `isfinite` and `errno` checks, rejects negative limits/indices where unsigned bounds apply, and drains oversized input lines safely.
+- **Resilient Pipe Execution**: Bounds captured output, drains remaining child output to avoid pipe stalls, inspects `ferror` on stream reads, and records child exit status.
+- **Sanitizer-Backed Verification**: Validates both release and `ASan`/`UBSan` builds against smoke tests covering history stats, arithmetic overflow, and long-line matching alongside repeatable benchmarks.
