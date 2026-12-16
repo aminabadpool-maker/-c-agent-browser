@@ -52,3 +52,41 @@ if [ -x "./build/c-agent-browser-san" ]; then
     run_history_tests "./build/c-agent-browser-san"
 fi
 echo "history_smoke_test: OK"
+
+run_calc_overflow_tests() {
+    local bin="$1"
+    local out_file err_file
+
+    out_file="$(mktemp "${TMPDIR:-/tmp}/cab_ovf_smk_out.XXXXXX")"
+    err_file="$(mktemp "${TMPDIR:-/tmp}/cab_ovf_smk_err.XXXXXX")"
+
+    {
+        echo "calc 1e308"
+        echo "calc-add 1e308"
+        echo "calc-mul 10"
+        echo "calc-sub -1e308"
+        echo "calc-div 1e-308"
+        echo "history 5"
+        echo "quit"
+    } | "$bin" >"$out_file" 2>"$err_file"
+
+    grep -q "calc: 1e308" "$out_file"
+    grep -q "#1 \[rc=0\] calc 1e308" "$out_file"
+    grep -q "#2 \[rc=-1\] calc-add 1e308" "$out_file"
+    grep -q "#3 \[rc=-1\] calc-mul 10" "$out_file"
+    grep -q "#4 \[rc=-1\] calc-sub -1e308" "$out_file"
+    grep -q "#5 \[rc=-1\] calc-div 1e-308" "$out_file"
+    grep -q "stats: stored=5 total=5 failed=4" "$out_file"
+    grep -q "calc-add: failed" "$err_file"
+    grep -q "calc-mul: failed" "$err_file"
+    grep -q "calc-sub: failed" "$err_file"
+    grep -q "calc-div: failed" "$err_file"
+
+    rm -f "$out_file" "$err_file"
+}
+
+run_calc_overflow_tests "./build/c-agent-browser"
+if [ -x "./build/c-agent-browser-san" ]; then
+    run_calc_overflow_tests "./build/c-agent-browser-san"
+fi
+echo "calc_overflow_smoke_test: OK"
