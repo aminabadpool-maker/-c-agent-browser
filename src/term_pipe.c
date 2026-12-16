@@ -18,9 +18,14 @@ int pipe_exec(const char *cmd, PipeResult *res) {
         total += n;
     }
 
-    if (!feof(fp) && !ferror(fp)) {
+    int read_err = ferror(fp);
+
+    if (!read_err && !feof(fp)) {
         char drain[64];
         while (fread(drain, 1, sizeof(drain), fp) > 0) {
+        }
+        if (ferror(fp)) {
+            read_err = 1;
         }
     }
 
@@ -36,7 +41,7 @@ int pipe_exec(const char *cmd, PipeResult *res) {
         res->exit_status = status;
     }
 
-    return 0;
+    return read_err ? -1 : 0;
 }
 
 void pipe_clear(PipeResult *res) {

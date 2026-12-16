@@ -10,7 +10,7 @@ void sp_init(Scratchpad *sp) {
 int sp_add(Scratchpad *sp, const char *note) {
     if (!sp || !note || note[0] == '\0') return -1;
     if (sp->count >= CAB_SP_MAX_NOTES) return -1;
-    size_t len = strlen(note);
+    size_t len = strnlen(note, CAB_SP_NOTE_LEN);
     if (len >= CAB_SP_NOTE_LEN) return -1;
     memcpy(sp->notes[sp->count], note, len + 1);
     sp->count++;
