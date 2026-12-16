@@ -1,4 +1,5 @@
 #include "calc.h"
+
 #include <errno.h>
 #include <math.h>
 #include <stdio.h>
@@ -35,28 +36,36 @@ static void calc_sync_raw(CalcState *calc) {
 
 int calc_add(CalcState *calc, double delta) {
     if (!calc || !calc->has_value || !isfinite(delta)) return -1;
-    calc->value += delta;
+    double next = calc->value + delta;
+    if (!isfinite(next)) return -1;
+    calc->value = next;
     calc_sync_raw(calc);
     return 0;
 }
 
 int calc_sub(CalcState *calc, double delta) {
     if (!calc || !calc->has_value || !isfinite(delta)) return -1;
-    calc->value -= delta;
+    double next = calc->value - delta;
+    if (!isfinite(next)) return -1;
+    calc->value = next;
     calc_sync_raw(calc);
     return 0;
 }
 
 int calc_mul(CalcState *calc, double factor) {
     if (!calc || !calc->has_value || !isfinite(factor)) return -1;
-    calc->value *= factor;
+    double next = calc->value * factor;
+    if (!isfinite(next)) return -1;
+    calc->value = next;
     calc_sync_raw(calc);
     return 0;
 }
 
 int calc_div(CalcState *calc, double divisor) {
     if (!calc || !calc->has_value || !isfinite(divisor) || divisor == 0.0) return -1;
-    calc->value /= divisor;
+    double next = calc->value / divisor;
+    if (!isfinite(next)) return -1;
+    calc->value = next;
     calc_sync_raw(calc);
     return 0;
 }
