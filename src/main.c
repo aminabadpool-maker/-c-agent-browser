@@ -4,6 +4,9 @@
 #include "scratchpad.h"
 #include "term_pipe.h"
 #include <errno.h>
+#include <limits.h>
+#include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,7 +43,7 @@ static int parse_single_double(const char *arg, double *out) {
     char *end = NULL;
     errno = 0;
     double val = strtod(arg, &end);
-    if (errno != 0 || end == arg) return -1;
+    if (errno != 0 || end == arg || !isfinite(val)) return -1;
 
     while (*end == ' ' || *end == '\t') end++;
     if (*end != '\0') return -1;
@@ -52,15 +55,17 @@ static int parse_single_double(const char *arg, double *out) {
 static int parse_size_limit(const char *arg, size_t *out) {
     if (!arg || !out) return -1;
     while (*arg == ' ' || *arg == '\t') arg++;
-    if (*arg == '\0') return -1;
+    if (*arg == '\0' || *arg == '-') return -1;
 
     errno = 0;
     char *end = NULL;
-    unsigned long val = strtoul(arg, &end, 10);
+    unsigned long long val = strtoull(arg, &end, 10);
     if (errno == ERANGE || end == arg) return -1;
 
     while (*end == ' ' || *end == '\t') end++;
     if (*end != '\0') return -1;
+
+    if (val > (unsigned long long)SIZE_MAX) return -1;
 
     *out = (size_t)val;
     return 0;
@@ -188,11 +193,8 @@ int main(void) {
         } else if (strcmp(line, "notes") == 0) {
             print_notes(&sp);
         } else if (strncmp(line, "note-del ", 9) == 0) {
-            char *endptr = NULL;
-            errno = 0;
-            long idx = strtol(line + 9, &endptr, 10);
-            if (errno == ERANGE || endptr == line + 9 || *endptr != '\0' || idx < 0 ||
-                sp_delete_at(&sp, (size_t)idx) != 0) {
+            size_t idx = 0;
+            if (parse_size_limit(line + 9, &idx) != 0 || sp_delete_at(&sp, idx) != 0) {
                 fprintf(stderr, "note-del: invalid index\n");
                 rc = -1;
             } else {
