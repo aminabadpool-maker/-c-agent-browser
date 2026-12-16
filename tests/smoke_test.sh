@@ -90,3 +90,35 @@ if [ -x "./build/c-agent-browser-san" ]; then
     run_calc_overflow_tests "./build/c-agent-browser-san"
 fi
 echo "calc_overflow_smoke_test: OK"
+
+run_grep_trunc_tests() {
+    bin="$1"
+    tmp_dir="${TMPDIR:-build}"
+    mkdir -p "$tmp_dir"
+    page_file="$(mktemp "$tmp_dir/cab_grep_long_XXXXXX.txt")"
+    out_file="$(mktemp "$tmp_dir/cab_grep_long_out.XXXXXX")"
+    err_file="$(mktemp "$tmp_dir/cab_grep_long_err.XXXXXX")"
+
+    awk 'BEGIN {
+        printf "hdr_"
+        for (i = 0; i < 4050; i++) printf "x"
+        printf "_NEEDLE_TAIL\nshort_line\n"
+    }' > "$page_file"
+
+    {
+        printf "open-file %s\n" "$page_file"
+        printf "grep _NEEDLE_TAIL\n"
+        printf "quit\n"
+    } | "$bin" >"$out_file" 2>"$err_file"
+
+    grep -q "page: loaded" "$out_file"
+    grep -q "^L1: .*_NEEDLE_TAIL" "$out_file"
+
+    rm -f "$page_file" "$out_file" "$err_file"
+}
+
+run_grep_trunc_tests "./build/c-agent-browser"
+if [ -x "./build/c-agent-browser-san" ]; then
+    run_grep_trunc_tests "./build/c-agent-browser-san"
+fi
+echo "grep_trunc_smoke_test: OK"
