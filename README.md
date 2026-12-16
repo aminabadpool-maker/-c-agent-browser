@@ -24,3 +24,31 @@ A minimalist, terminal-first C11 browser workspace built for AI agents and keybo
 - **Numeric & Parser Hardening**: Guards floating-point operations and parsed doubles with `isfinite` and `errno` checks, rejects negative limits/indices where unsigned bounds apply, and drains oversized input lines safely.
 - **Resilient Pipe Execution**: Bounds captured output, drains remaining child output to avoid pipe stalls, inspects `ferror` on stream reads, and records child exit status.
 - **Sanitizer-Backed Verification**: Validates both release and `ASan`/`UBSan` builds against smoke tests covering history stats, arithmetic overflow, and long-line matching alongside repeatable benchmarks.
+
+## Build, Tests & Benchmark
+
+### Build (Release & Sanitizers)
+
+```bash
+make clean
+make all
+make san
+```
+
+### Run Smoke Tests
+
+```bash
+make test
+```
+
+Or run the smoke test script directly:
+
+```bash
+sh tests/smoke_test.sh
+```
+
+### Run Throughput Benchmark
+
+```bash
+bash ~/final_verify_cab.sh 500000 --null-stdout
+```
