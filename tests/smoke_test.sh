@@ -122,3 +122,35 @@ if [ -x "./build/c-agent-browser-san" ]; then
     run_grep_trunc_tests "./build/c-agent-browser-san"
 fi
 echo "grep_trunc_smoke_test: OK"
+
+run_parser_boundary_tests() {
+    bin="$1"
+    out_file="$(mktemp "${TMPDIR:-/tmp}/cab_bndry_out.XXXXXX")"
+    err_file="$(mktemp "${TMPDIR:-/tmp}/cab_bndry_err.XXXXXX")"
+
+    {
+        echo "history -5"
+        echo "note sample"
+        echo "note-del -1"
+        echo "calc 12"
+        echo "calc inf"
+        echo "calc -inf"
+        echo "calc nan"
+        echo "calc-add inf"
+        echo "notes"
+        echo "quit"
+    } | "$bin" >"$out_file" 2>"$err_file"
+
+    grep -q "history: invalid limit" "$err_file"
+    grep -q "note-del: invalid index" "$err_file"
+    grep -q "calc-add: failed" "$err_file"
+    grep -q "\[0\] sample" "$out_file"
+
+    rm -f "$out_file" "$err_file"
+}
+
+run_parser_boundary_tests "./build/c-agent-browser"
+if [ -x "./build/c-agent-browser-san" ]; then
+    run_parser_boundary_tests "./build/c-agent-browser-san"
+fi
+echo "parser_boundary_smoke_test: OK"
