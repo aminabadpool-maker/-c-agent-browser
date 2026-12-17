@@ -184,3 +184,47 @@ if [ -x "./build/c-agent-browser-san" ]; then
     run_file_boundary_tests "./build/c-agent-browser-san"
 fi
 echo "file_boundary_smoke_test: OK"
+
+
+
+
+run_extra_calc_history_tests() {
+    local bin="$1"
+    local out_file err_file long_cmd i
+
+    out_file="$(mktemp "${TMPDIR:-build}/cab_extra_out.XXXXXX")"
+    err_file="$(mktemp "${TMPDIR:-build}/cab_extra_err.XXXXXX")"
+    long_cmd="$(head -c 600 /dev/zero | tr '\0' 'x')"
+
+    {
+        echo "calc 2.5"
+        echo "calc-add -1.25"
+        echo "calc-sub 1.5"
+        echo "calc-mul 4"
+        echo "calc-div 2"
+        echo "calc-div 0"
+        i=1
+        while [ "$i" -le 300 ]; do
+            printf "calc %d\n" "$i"
+            i=$((i + 1))
+        done
+        printf "note %s\n" "$long_cmd"
+        echo "history"
+        echo "quit"
+    } | "$bin" >"$out_file" 2>"$err_file"
+
+    grep -q "calc: 2.5" "$out_file"
+    grep -q "calc: -0.5" "$out_file"
+    grep -q "calc-div: failed" "$err_file"
+    grep -q "input: line too long" "$err_file"
+    grep -q "<line too long>" "$out_file"
+    grep -q "stats: stored=64 total=307 failed=2" "$out_file"
+
+    rm -f "$out_file" "$err_file"
+}
+
+run_extra_calc_history_tests "./build/c-agent-browser"
+if [ -x "./build/c-agent-browser-san" ]; then
+    run_extra_calc_history_tests "./build/c-agent-browser-san"
+fi
+echo "extra_calc_history_smoke_test: OK"
