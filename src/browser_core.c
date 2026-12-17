@@ -45,9 +45,11 @@ int br_load_file(BrowserSession *br, const char *path) {
     char buf[CAB_BR_BUF_LEN];
     size_t nread = fread(buf, 1, CAB_BR_BUF_LEN - 1, fp);
     int read_err = ferror(fp);
+    int extra = (!read_err && nread == CAB_BR_BUF_LEN - 1) ? fgetc(fp) : EOF;
+    if (!read_err) read_err = ferror(fp);
+    int truncated = (extra != EOF);
     fclose(fp);
-
-    if (read_err || nread >= CAB_BR_BUF_LEN - 1) return -1;
+    if (read_err || truncated) return -1;
     buf[nread] = '\0';
     return br_load_text(br, path, buf);
 }

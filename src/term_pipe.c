@@ -35,6 +35,7 @@ int pipe_exec(const char *cmd, PipeResult *res) {
     int status = pclose(fp);
     if (status == -1) {
         res->exit_status = -1;
+        return -1;
     } else if (WIFEXITED(status)) {
         res->exit_status = WEXITSTATUS(status);
     } else {
