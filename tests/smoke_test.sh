@@ -154,3 +154,33 @@ if [ -x "./build/c-agent-browser-san" ]; then
     run_parser_boundary_tests "./build/c-agent-browser-san"
 fi
 echo "parser_boundary_smoke_test: OK"
+
+run_file_boundary_tests() {
+    local bin="$1"
+    local out_file err_file f_4095 f_4096
+
+    out_file="$(mktemp "${TMPDIR:-/tmp}/cab_fbound_out.XXXXXX")"
+    err_file="$(mktemp "${TMPDIR:-/tmp}/cab_fbound_err.XXXXXX")"
+    f_4095="$(mktemp "${TMPDIR:-/tmp}/cab_4095.XXXXXX")"
+    f_4096="$(mktemp "${TMPDIR:-/tmp}/cab_4096.XXXXXX")"
+
+    head -c 4095 /dev/zero | tr '\0' 'a' > "$f_4095"
+    head -c 4096 /dev/zero | tr '\0' 'b' > "$f_4096"
+
+    {
+        printf "open-file %s\n" "$f_4095"
+        printf "open-file %s\n" "$f_4096"
+        echo "quit"
+    } | "$bin" >"$out_file" 2>"$err_file"
+
+    grep -q "page: loaded $f_4095 (4095 bytes)" "$out_file"
+    grep -q "open-file: failed" "$err_file"
+
+    rm -f "$out_file" "$err_file" "$f_4095" "$f_4096"
+}
+
+run_file_boundary_tests "./build/c-agent-browser"
+if [ -x "./build/c-agent-browser-san" ]; then
+    run_file_boundary_tests "./build/c-agent-browser-san"
+fi
+echo "file_boundary_smoke_test: OK"
