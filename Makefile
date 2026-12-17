@@ -8,6 +8,7 @@ SRCS := src/main.c src/calc.c src/scratchpad.c src/browser_core.c src/term_pipe.
 HDRS := include/calc.h include/scratchpad.h include/browser.h include/term_pipe.h include/history.h
 
 .PHONY: all san test clean
+.PHONY: pi
 
 all: $(BIN)
 
@@ -25,3 +26,6 @@ build:
 
 clean:
 	rm -rf build
+
+pi: CFLAGS = -std=c11 -O3 -march=native -Wall -Wextra -Wpedantic -Iinclude
+pi: clean all test

@@ -38,6 +38,8 @@ int pipe_exec(const char *cmd, PipeResult *res) {
         return -1;
     } else if (WIFEXITED(status)) {
         res->exit_status = WEXITSTATUS(status);
+    } else if (WIFSIGNALED(status)) {
+        res->exit_status = -WTERMSIG(status);
     } else {
         res->exit_status = status;
     }
