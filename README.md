@@ -13,9 +13,15 @@ A minimalist, terminal-first C11 browser workspace built for AI agents and keybo
 ## Commands
 
 - `open-file <path>` / `grep <pattern>` / `pipe <shell-cmd>`
-- `calc <value>` / `calc?` / `calc-clear`
+- `calc <value>` / `calc-add <n>` / `calc-sub <n>` / `calc-mul <n>` / `calc-div <n>` / `calc-clear`
+- `history` / `history <n>` / `history-clear`
 - `note <text>` / `notes` / `note-del <idx>` / `note-save <path>`
 - `quit` / `exit`
+
+## Fixed Limits
+
+- Max page / pipe buffer: `4096` bytes (`4095` usable bytes + `NUL` terminator, `CAB_PIPE_OUT_MAX`)
+- Max scratchpad notes: `64` (`CAB_SP_MAX_NOTES`)
 
 ## Strengths & Engineering Highlights
 
